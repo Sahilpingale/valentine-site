@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Will You Be My Valentine?</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ============================================
+           Reset and Base Styles
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* ============================================
+           Night Sky Background
+           ============================================ */
+        body {
+            background: url('background.png') no-repeat center center fixed;
+            background-size: cover;
+            transition: filter 1.5s ease-in-out;
+            perspective: 1000px;
+            overflow: hidden;
+        }
+
+        /* Brightened/warmer for success state */
+        body.success {
+            filter: brightness(1.2) saturate(1.1);
+        }
+
+        /* ============================================
+           3D Parallax Background Layers
+           ============================================ */
+        .parallax-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Floating clouds - moving left to right */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.85);
+            filter: blur(1px);
+            animation: driftCloud linear infinite;
+        }
+
+        /* Cloud shape variations */
+        .cloud.shape-1 {
+            border-radius: 50% 50% 50% 50%;
+        }
+
+        .cloud.shape-2 {
+            border-radius: 40% 60% 60% 40% / 60% 40% 60% 40%;
+        }
+
+        .cloud.shape-3 {
+            border-radius: 60% 40% 50% 50% / 50% 60% 40% 50%;
+        }
+
+        .cloud.shape-4 {
+            border-radius: 50% 50% 40% 60% / 40% 60% 50% 50%;
+        }
+
+        /* Fluffy cloud with multiple bumps */
+        .cloud.fluffy {
+            background: transparent;
+            box-shadow: 
+                0 0 0 0 rgba(255,255,255,0),
+                30px -15px 0 -5px rgba(255, 255, 255, 0.9),
+                60px -5px 0 5px rgba(255, 255, 255, 0.9),
+                90px -15px 0 -8px rgba(255, 255, 255, 0.9),
+                45px 5px 0 10px rgba(255, 255, 255, 0.9),
+                15px 0 0 5px rgba(255, 255, 255, 0.9);
+            filter: blur(3px);
+        }
+
+        @keyframes driftCloud {
+            from {
+                transform: translateX(-150%);
+            }
+            to {
+                transform: translateX(calc(100vw + 150%));
+            }
+        }
+
+
+        /* Hide clouds - background image has its own */
+        .parallax-layer.back,
+        .parallax-layer.middle,
+        .parallax-layer.front {
+            z-index: 1;
+        }
+
+        .parallax-layer .cloud {
+            display: none;
+        }
+
+        /* Floating hearts in background */
+        .bg-heart {
+            position: absolute;
+            opacity: 0.25;
+            font-size: 30px;
+            animation: floatBgHeart 20s ease-in-out infinite;
+            filter: drop-shadow(0 0 8px rgba(255, 182, 193, 0.5));
+        }
+
+        @keyframes floatBgHeart {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        /* Subtle vertical drift for parallax layers (adds to cloud movement) */
+        @media (hover: none) {
+            .parallax-layer.back {
+                animation: driftVertical 20s ease-in-out infinite;
+            }
+            .parallax-layer.middle {
+                animation: driftVertical 15s ease-in-out infinite reverse;
+            }
+            .parallax-layer.front {
+                animation: driftVertical 12s ease-in-out infinite;
+            }
+        }
+
+        @keyframes driftVertical {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+
+        /* Success state - brighten clouds */
+        body.success .parallax-layer {
+            opacity: 0.3;
+        }
+
+        /* ============================================
+           Main Container
+           ============================================ */
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: visible;
+        }
+
+        /* ============================================
+           Main Question Text
+           ============================================ */
+        .main-question {
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        .main-question h1 {
+            font-family: 'Pacifico', cursive;
+            font-size: clamp(1.8rem, 7vw, 3.8rem);
+            color: #FFE4EC;
+            text-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 182, 193, 0.5);
+            font-weight: 400;
+            letter-spacing: 0.01em;
+            line-height: 1.4;
+        }
+
+        .main-question.hidden {
+            opacity: 0;
+            transform: translateY(-50px);
+            pointer-events: none;
+        }
+
+        /* ============================================
+           Micro Copy - Helper Text
+           ============================================ */
+        .micro-copy {
+            position: fixed;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+            opacity: 0.8;
+            transition: opacity 0.5s ease;
+        }
+
+        .micro-copy p {
+            font-size: clamp(0.95rem, 3vw, 1.15rem);
+            color: #E8D5E0;
+            font-style: italic;
+            font-weight: 500;
+            padding: 10px 20px;
+            background: rgba(30, 40, 70, 0.5);
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .micro-copy.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ============================================
+           Balloon Styles
+           ============================================ */
+        .balloon {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            z-index: 5;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: left 0.3s ease-out;
+        }
+
+        .balloon-body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            box-shadow: 
+                inset -10px -10px 20px rgba(0, 0, 0, 0.1),
+                inset 10px 10px 20px rgba(255, 255, 255, 0.5),
+                0 5px 15px rgba(0, 0, 0, 0.15);
+            transition: transform 0.1s ease;
+        }
+
+        .balloon-body:active {
+            transform: scale(0.95);
+        }
+
+        /* YES balloon styles - larger, friendly colors */
+        .balloon.yes .balloon-body {
+            width: clamp(80px, 20vw, 110px);
+            height: clamp(95px, 24vw, 130px);
+            font-size: clamp(1rem, 3.5vw, 1.3rem);
+        }
+
+        /* NO balloon styles - rounded oval with tapered bottom */
+        .balloon.no .balloon-body {
+            width: clamp(70px, 17vw, 95px);
+            height: clamp(85px, 21vw, 115px);
+            font-size: clamp(0.85rem, 3vw, 1.1rem);
+            border-radius: 50% 50% 45% 45% / 50% 50% 40% 40%;
+            position: relative;
+        }
+
+        /* Tapered tail at bottom of NO balloon */
+        .balloon.no .balloon-body::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 14px;
+            background: inherit;
+            clip-path: polygon(15% 0%, 85% 0%, 50% 100%);
+            filter: brightness(0.95);
+        }
+
+        /* Balloon string - base */
+        .balloon-string {
+            position: relative;
+            width: 30px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* String knot at top */
+        .balloon-string::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background: rgba(150, 150, 150, 0.8);
+            border-radius: 50% 50% 30% 30%;
+        }
+
+        /* Curvy string using SVG */
+        .balloon-string svg {
+            position: absolute;
+            top: 0;
+            width: 30px;
+            height: 50px;
+            overflow: visible;
+        }
+
+        .balloon-string svg path {
+            fill: none;
+            stroke: rgba(180, 180, 180, 0.9);
+            stroke-width: 1.5;
+            stroke-linecap: round;
+        }
+
+
+        /* Balloon color variations for YES */
+        .balloon.yes.color-1 .balloon-body {
+            background: linear-gradient(135deg, #FF6B9D 0%, #FF4081 100%);
+            color: white;
+        }
+
+        .balloon.yes.color-2 .balloon-body {
+            background: linear-gradient(135deg, #FF8A9B 0%, #E91E63 100%);
+            color: white;
+        }
+
+        .balloon.yes.color-3 .balloon-body {
+            background: linear-gradient(135deg, #F48FB1 0%, #F06292 100%);
+            color: white;
+        }
+
+        .balloon.yes.color-4 .balloon-body {
+            background: linear-gradient(135deg, #FF5252 0%, #D32F2F 100%);
+            color: white;
+        }
+
+        /* Balloon color for NO - muted/playful color */
+        .balloon.no .balloon-body {
+            background: linear-gradient(135deg, #B39DDB 0%, #9575CD 100%);
+            color: white;
+            animation: wobble 0.3s ease-in-out infinite;
+        }
+
+        /* Wobble animation - like air is escaping from bottom */
+        @keyframes wobble {
+            0%, 100% { 
+                transform: scale(1, 1) rotate(0deg); 
+            }
+            20% { 
+                transform: scale(0.96, 1.04) rotate(-1.5deg); 
+            }
+            40% { 
+                transform: scale(1.03, 0.97) rotate(1deg); 
+            }
+            60% { 
+                transform: scale(0.97, 1.03) rotate(-0.5deg); 
+            }
+            80% { 
+                transform: scale(1.02, 0.98) rotate(1.5deg); 
+            }
+        }
+
+        /* Air gush particles container - replaces string on NO balloons */
+        .air-gush {
+            position: relative;
+            width: 40px;
+            height: 60px;
+            pointer-events: none;
+            margin-top: 8px;
+        }
+
+        /* Individual air particles */
+        .air-particle {
+            position: absolute;
+            top: 0;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(200, 220, 255, 0.6) 100%);
+            border-radius: 50%;
+            animation: gushOut 0.5s ease-out infinite;
+            filter: blur(1px);
+        }
+
+        .air-particle:nth-child(1) {
+            left: 50%;
+            transform: translateX(-50%);
+            animation-delay: 0s;
+        }
+
+        .air-particle:nth-child(2) {
+            left: 30%;
+            animation-delay: 0.1s;
+            width: 6px;
+            height: 6px;
+        }
+
+        .air-particle:nth-child(3) {
+            left: 70%;
+            animation-delay: 0.2s;
+            width: 6px;
+            height: 6px;
+        }
+
+        .air-particle:nth-child(4) {
+            left: 40%;
+            animation-delay: 0.25s;
+            width: 5px;
+            height: 5px;
+        }
+
+        .air-particle:nth-child(5) {
+            left: 60%;
+            animation-delay: 0.35s;
+            width: 5px;
+            height: 5px;
+        }
+
+        @keyframes gushOut {
+            0% {
+                opacity: 0.9;
+                transform: translateY(0) scale(1);
+            }
+            50% {
+                opacity: 0.6;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(50px) scale(0.2);
+            }
+        }
+
+        /* Fade out animation for balloons */
+        .balloon.fade-out {
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        /* ============================================
+           Success Message
+           ============================================ */
+        .success-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 100;
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in;
+        }
+
+        .success-message.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .success-message h2 {
+            font-family: 'Pacifico', cursive;
+            font-size: clamp(2.2rem, 9vw, 4.5rem);
+            color: #FFE4EC;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 182, 193, 0.5);
+            font-weight: 400;
+        }
+
+        .success-message p {
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            color: #E8D5E0;
+            line-height: 1.8;
+            max-width: 400px;
+            margin: 0 auto;
+            font-weight: 500;
+            text-shadow: 1px 1px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ============================================
+           Floating Hearts (Success Animation)
+           ============================================ */
+        .heart {
+            position: fixed;
+            font-size: 24px;
+            opacity: 0;
+            z-index: 50;
+            pointer-events: none;
+            animation: floatHeart 4s ease-in-out forwards;
+        }
+
+        @keyframes floatHeart {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.5) rotate(0deg);
+            }
+            20% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-300px) scale(1.2) rotate(15deg);
+            }
+        }
+
+        /* ============================================
+           Confetti
+           ============================================ */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 50;
+            pointer-events: none;
+            animation: confettiFall 3s ease-out forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Parallax Background Layers -->
+    <div class="parallax-layer back" id="layerBack"></div>
+    <div class="parallax-layer middle" id="layerMiddle"></div>
+    <div class="parallax-layer front" id="layerFront"></div>
+
+    <div class="container">
+        <!-- Main question text -->
+        <div class="main-question" id="mainQuestion">
+            <h1>Will you be my Valentine, V?</h1>
+        </div>
+
+        <!-- Micro copy that updates -->
+        <div class="micro-copy" id="microCopy">
+            <p id="microText">Tap a balloon! 🎈</p>
+        </div>
+
+        <!-- Success message (hidden initially) -->
+        <div class="success-message" id="successMessage">
+            <h2>Yay! 💕</h2>
+            <p>I was hoping you'd say that.<br><br>Let's do something fun — surprise date on me?</p>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================
+           Configuration
+           ============================================ */
+        const CONFIG = {
+            // Balloon spawn rate (ms)
+            spawnInterval: 1200,
+            
+            // Probability of YES balloon (70-75%)
+            yesProbability: 0.72,
+            
+            // YES balloon speed range (px per frame, lower = slower)
+            yesSpeedMin: 1.2,
+            yesSpeedMax: 2.0,
+            
+            // NO balloon speed range (faster than YES) - 1.5x speed
+            noSpeedMin: 3.75,
+            noSpeedMax: 5.25,
+            
+            // Horizontal sway for YES balloons
+            yesSway: 30,
+            
+            // Jitter for NO balloons (gentler, less frequent)
+            noJitter: 8,
+            noJitterInterval: 500,
+            
+            // Max balloons on screen
+            maxBalloons: 12,
+            
+            // Animation frame rate
+            fps: 60,
+            
+            // Cursor repulsion for NO balloons (desktop only)
+            repulsionRadius: 120,      // Distance at which repulsion starts
+            repulsionStrength: 8       // How strongly balloons are pushed away
+        };
+
+        /* ============================================
+           Micro Copy Messages
+           ============================================ */
+        const microCopyMessages = [
+            "That one's fast! 🏃",
+            "Nope, not today",
+            "These balloons have opinions",
+            "Oops, missed it!",
+            "They're a bit shy",
+            "Try a pink one! 💕",
+            "Almost got it!",
+            "The purple ones are tricky",
+            "Keep trying! 🎈"
+        ];
+
+        /* ============================================
+           State Management
+           ============================================ */
+        let balloons = [];
+        let gameActive = true;
+        let animationFrameId = null;
+        let spawnIntervalId = null;
+        let lastMicroCopyUpdate = 0;
+        let microCopyIndex = 0;
+        
+        // Mouse position tracking (for desktop repulsion)
+        let mouseX = -1000;
+        let mouseY = -1000;
+        let isDesktop = !('ontouchstart' in window);
+
+        /* ============================================
+           DOM Elements
+           ============================================ */
+        const container = document.querySelector('.container');
+        const mainQuestion = document.getElementById('mainQuestion');
+        const microCopy = document.getElementById('microCopy');
+        const microText = document.getElementById('microText');
+        const successMessage = document.getElementById('successMessage');
+
+        /* ============================================
+           Utility Functions
+           ============================================ */
+        
+        // Random number between min and max
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // Random integer between min and max (inclusive)
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Get a random YES balloon color class
+        function getRandomYesColor() {
+            return 'color-' + randomInt(1, 4);
+        }
+
+        /* ============================================
+           Balloon Creation
+           ============================================ */
+        function createBalloon() {
+            if (!gameActive || balloons.length >= CONFIG.maxBalloons) return;
+
+            const isYes = Math.random() < CONFIG.yesProbability;
+            const balloon = document.createElement('div');
+            
+            // Set balloon type and styling
+            balloon.className = `balloon ${isYes ? 'yes' : 'no'}`;
+            if (isYes) {
+                balloon.classList.add(getRandomYesColor());
+            }
+
+            // Create balloon body
+            const body = document.createElement('div');
+            body.className = 'balloon-body';
+            body.textContent = isYes ? 'YES ❤️' : 'NO 🙈';
+
+            balloon.appendChild(body);
+
+            // YES balloons get a string, NO balloons get air gush effect
+            if (isYes) {
+                // Create balloon string with random curve
+                const string = document.createElement('div');
+                string.className = 'balloon-string';
+                
+                // Add SVG for curvy string with random path
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('viewBox', '0 0 30 55');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                
+                // Generate random curvy path
+                const pathStartX = 15;
+                const cp1x = random(5, 25);
+                const cp1y = random(10, 18);
+                const mid1x = random(8, 22);
+                const mid1y = random(20, 28);
+                const cp2x = random(5, 25);
+                const cp2y = random(32, 40);
+                const endX = random(10, 20);
+                const pathData = `M${pathStartX} 0 Q${cp1x} ${cp1y}, ${mid1x} ${mid1y} Q${cp2x} ${cp2y}, ${endX} 55`;
+                
+                path.setAttribute('d', pathData);
+                svg.appendChild(path);
+                string.appendChild(svg);
+                balloon.appendChild(string);
+            } else {
+                // Add air gush effect for NO balloons (replaces string)
+                const airGush = document.createElement('div');
+                airGush.className = 'air-gush';
+                for (let i = 0; i < 5; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'air-particle';
+                    airGush.appendChild(particle);
+                }
+                balloon.appendChild(airGush);
+            }
+
+            // Position balloon at bottom with random horizontal position
+            const startX = random(10, 90);
+            balloon.style.left = `${startX}%`;
+            balloon.style.bottom = '-150px';
+
+            // Store balloon data
+            const balloonData = {
+                element: balloon,
+                isYes: isYes,
+                x: startX,
+                y: -150,
+                speed: isYes 
+                    ? random(CONFIG.yesSpeedMin, CONFIG.yesSpeedMax)
+                    : random(CONFIG.noSpeedMin, CONFIG.noSpeedMax),
+                swayOffset: random(0, Math.PI * 2),
+                lastJitter: Date.now(),
+                // Random drift properties for NO balloons
+                driftSpeed: random(0.5, 1.5),
+                driftAmplitude: random(20, 50),
+                driftDirection: Math.random() > 0.5 ? 1 : -1
+            };
+
+            // Add click/tap event
+            balloon.addEventListener('click', (e) => handleBalloonClick(e, balloonData));
+            balloon.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                handleBalloonClick(e, balloonData);
+            });
+
+            container.appendChild(balloon);
+            balloons.push(balloonData);
+        }
+
+        /* ============================================
+           Balloon Click Handler
+           ============================================ */
+        function handleBalloonClick(event, balloonData) {
+            if (!gameActive) return;
+
+            if (balloonData.isYes) {
+                // YES clicked - trigger success!
+                triggerSuccess();
+            } else {
+                // NO clicked - update micro copy with playful message
+                updateMicroCopy();
+            }
+        }
+
+        /* ============================================
+           Update Micro Copy
+           ============================================ */
+        function updateMicroCopy() {
+            const now = Date.now();
+            if (now - lastMicroCopyUpdate > 800) {
+                microCopyIndex = (microCopyIndex + 1) % microCopyMessages.length;
+                microText.textContent = microCopyMessages[microCopyIndex];
+                lastMicroCopyUpdate = now;
+            }
+        }
+
+        /* ============================================
+           Mouse Tracking (Desktop Only)
+           ============================================ */
+        if (isDesktop) {
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            // Reset mouse position when cursor leaves window
+            document.addEventListener('mouseleave', () => {
+                mouseX = -1000;
+                mouseY = -1000;
+            });
+        }
+
+        /* ============================================
+           Balloon Animation Loop
+           ============================================ */
+        function updateBalloons() {
+            if (!gameActive) return;
+
+            const now = Date.now();
+
+            balloons = balloons.filter(balloon => {
+                // Move balloon upward
+                balloon.y += balloon.speed;
+
+                // Get balloon center position for repulsion calculation
+                const rect = balloon.element.getBoundingClientRect();
+                const balloonCenterX = rect.left + rect.width / 2;
+                const balloonCenterY = rect.top + rect.height / 2;
+
+                // Apply horizontal movement
+                if (balloon.isYes) {
+                    // Smooth sway for YES balloons
+                    const sway = Math.sin(now / 1000 + balloon.swayOffset) * CONFIG.yesSway;
+                    balloon.element.style.left = `calc(${balloon.x}% + ${sway}px)`;
+                } else {
+                    // Flowing random movement for NO balloons
+                    // Combine sine wave drift with occasional direction changes
+                    const drift = Math.sin(now / 1000 * balloon.driftSpeed + balloon.swayOffset) 
+                                  * balloon.driftAmplitude * balloon.driftDirection;
+                    
+                    // Occasionally change drift direction for unpredictability
+                    if (now - balloon.lastJitter > CONFIG.noJitterInterval) {
+                        if (Math.random() < 0.3) {
+                            balloon.driftDirection *= -1;
+                        }
+                        balloon.lastJitter = now;
+                    }
+                    
+                    // Calculate base position with drift
+                    let finalX = balloon.x + (drift / window.innerWidth * 100);
+                    
+                    // Apply cursor repulsion on desktop
+                    if (isDesktop && mouseX > 0) {
+                        const dx = balloonCenterX - mouseX;
+                        const dy = balloonCenterY - mouseY;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < CONFIG.repulsionRadius && distance > 0) {
+                            // Calculate repulsion force (stronger when closer)
+                            const force = (1 - distance / CONFIG.repulsionRadius) * CONFIG.repulsionStrength;
+                            const repulsionX = (dx / distance) * force;
+                            
+                            // Apply repulsion to base x position
+                            balloon.x += repulsionX * 0.1;
+                        }
+                    }
+                    
+                    // Recalculate final position with updated x
+                    finalX = balloon.x + (drift / window.innerWidth * 100);
+                    
+                    // Keep balloon in bounds
+                    balloon.x = Math.max(5, Math.min(95, balloon.x));
+                    const clampedX = Math.max(5, Math.min(95, finalX));
+                    balloon.element.style.left = `${clampedX}%`;
+                }
+
+                balloon.element.style.bottom = `${balloon.y}px`;
+
+                // Remove balloon if it's off screen
+                if (balloon.y > window.innerHeight + 150) {
+                    balloon.element.remove();
+                    return false;
+                }
+
+                return true;
+            });
+
+            animationFrameId = requestAnimationFrame(updateBalloons);
+        }
+
+        /* ============================================
+           Success State
+           ============================================ */
+        function triggerSuccess() {
+            gameActive = false;
+
+            // Stop spawning new balloons
+            clearInterval(spawnIntervalId);
+            cancelAnimationFrame(animationFrameId);
+
+            // Fade out existing balloons
+            balloons.forEach(balloon => {
+                balloon.element.classList.add('fade-out');
+                setTimeout(() => balloon.element.remove(), 800);
+            });
+
+            // Hide question and micro copy
+            mainQuestion.classList.add('hidden');
+            microCopy.classList.add('hidden');
+
+            // Brighten background
+            document.body.classList.add('success');
+
+            // Show success message after balloons fade
+            setTimeout(() => {
+                successMessage.classList.add('visible');
+            }, 600);
+
+            // Create floating hearts
+            createHearts();
+
+            // Create confetti
+            createConfetti();
+        }
+
+        /* ============================================
+           Hearts Animation
+           ============================================ */
+        function createHearts() {
+            const heartEmojis = ['💕', '💗', '💖', '💝', '❤️', '💘'];
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    heart.textContent = heartEmojis[randomInt(0, heartEmojis.length - 1)];
+                    heart.style.left = `${random(10, 90)}%`;
+                    heart.style.bottom = `${random(-50, 100)}px`;
+                    heart.style.fontSize = `${random(20, 40)}px`;
+                    heart.style.animationDelay = `${random(0, 0.5)}s`;
+                    document.body.appendChild(heart);
+
+                    // Remove heart after animation
+                    setTimeout(() => heart.remove(), 4500);
+                }, i * 150);
+            }
+        }
+
+        /* ============================================
+           Confetti Animation
+           ============================================ */
+        function createConfetti() {
+            const colors = ['#FF6B9D', '#FF4081', '#E91E63', '#FFD700', '#FF69B4', '#FF1493'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = `${random(0, 100)}%`;
+                    confetti.style.top = '-10px';
+                    confetti.style.backgroundColor = colors[randomInt(0, colors.length - 1)];
+                    confetti.style.width = `${random(8, 15)}px`;
+                    confetti.style.height = `${random(8, 15)}px`;
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    confetti.style.animationDuration = `${random(2, 4)}s`;
+                    document.body.appendChild(confetti);
+
+                    // Remove confetti after animation
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 50);
+            }
+        }
+
+        /* ============================================
+           Initialize Game
+           ============================================ */
+        function init() {
+            // Start spawning balloons
+            spawnIntervalId = setInterval(createBalloon, CONFIG.spawnInterval);
+            
+            // Create initial balloons
+            for (let i = 0; i < 5; i++) {
+                setTimeout(createBalloon, i * 300);
+            }
+
+            // Start animation loop
+            updateBalloons();
+        }
+
+        /* ============================================
+           3D Parallax Background Setup
+           ============================================ */
+        const layerBack = document.getElementById('layerBack');
+        const layerMiddle = document.getElementById('layerMiddle');
+        const layerFront = document.getElementById('layerFront');
+
+        // Create clouds for each layer with varied shapes and sizes
+        function createClouds() {
+            const layers = [
+                { element: layerBack, count: 5, sizeRange: [120, 250], speedRange: [80, 120] },
+                { element: layerMiddle, count: 6, sizeRange: [80, 180], speedRange: [50, 80] },
+                { element: layerFront, count: 4, sizeRange: [60, 140], speedRange: [30, 50] }
+            ];
+
+            const shapes = ['shape-1', 'shape-2', 'shape-3', 'shape-4'];
+
+            layers.forEach(layer => {
+                for (let i = 0; i < layer.count; i++) {
+                    const cloud = document.createElement('div');
+                    
+                    // Randomly choose between simple shape or fluffy cloud
+                    const isFluffy = Math.random() < 0.3;
+                    const shape = shapes[randomInt(0, shapes.length - 1)];
+                    cloud.className = `cloud ${isFluffy ? 'fluffy' : shape}`;
+                    
+                    // Varied sizes
+                    const baseSize = random(layer.sizeRange[0], layer.sizeRange[1]);
+                    // Vary aspect ratio for more natural look
+                    const widthMultiplier = random(1.2, 2.5);
+                    const width = baseSize * widthMultiplier;
+                    const height = baseSize * random(0.4, 0.8);
+                    
+                    cloud.style.width = `${width}px`;
+                    cloud.style.height = `${height}px`;
+                    
+                    // Random vertical position
+                    cloud.style.top = `${random(5, 55)}%`;
+                    
+                    // Animation duration (speed) - back layer slower, front faster
+                    const duration = random(layer.speedRange[0], layer.speedRange[1]);
+                    cloud.style.animationDuration = `${duration}s`;
+                    
+                    // Stagger start times so clouds are spread across screen
+                    const delay = random(0, duration);
+                    cloud.style.animationDelay = `-${delay}s`;
+                    
+                    layer.element.appendChild(cloud);
+                }
+            });
+
+            // Add floating hearts to middle layer
+            const hearts = ['💕', '💗', '♥', '💖'];
+            for (let i = 0; i < 8; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'bg-heart';
+                heart.textContent = hearts[randomInt(0, hearts.length - 1)];
+                heart.style.left = `${random(5, 95)}%`;
+                heart.style.top = `${random(10, 80)}%`;
+                heart.style.fontSize = `${random(20, 50)}px`;
+                heart.style.animationDelay = `${random(0, 10)}s`;
+                heart.style.animationDuration = `${random(15, 25)}s`;
+                layerMiddle.appendChild(heart);
+            }
+        }
+
+        // Parallax movement on mouse move (desktop only)
+        if (isDesktop) {
+            document.addEventListener('mousemove', (e) => {
+                const centerX = window.innerWidth / 2;
+                const centerY = window.innerHeight / 2;
+                const moveX = (e.clientX - centerX) / centerX;
+                const moveY = (e.clientY - centerY) / centerY;
+
+                // Different movement amounts for depth effect
+                layerBack.style.transform = `translate(${moveX * 10}px, ${moveY * 10}px)`;
+                layerMiddle.style.transform = `translate(${moveX * 25}px, ${moveY * 25}px)`;
+                layerFront.style.transform = `translate(${moveX * 45}px, ${moveY * 45}px)`;
+            });
+        }
+
+        // Initialize clouds
+        createClouds();
+
+        // Start the game when page loads
+        window.addEventListener('load', init);
+
+        // Handle visibility change (pause when tab is hidden)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                clearInterval(spawnIntervalId);
+                cancelAnimationFrame(animationFrameId);
+            } else if (gameActive) {
+                spawnIntervalId = setInterval(createBalloon, CONFIG.spawnInterval);
+                updateBalloons();
+            }
+        });
+    </script>
+</body>
+</html>
