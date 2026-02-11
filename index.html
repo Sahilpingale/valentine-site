@@ -194,6 +194,42 @@
         }
 
         /* ============================================
+           Intro Titles (before main question)
+           ============================================ */
+        .intro-title {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+            max-width: 90%;
+            opacity: 0;
+            transition: opacity 0.5s ease-out;
+            pointer-events: none;
+        }
+
+        .intro-title.visible {
+            opacity: 1;
+        }
+
+        .intro-title span {
+            font-family: 'Pacifico', cursive;
+            font-size: clamp(1.3rem, 5vw, 2.4rem);
+            color: #FFE4EC;
+            text-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 182, 193, 0.5);
+            font-weight: 400;
+            line-height: 1.5;
+            display: block;
+        }
+
+        .intro-title.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ============================================
            Micro Copy - Helper Text
            ============================================ */
         .micro-copy {
@@ -461,6 +497,8 @@
             text-align: center;
             z-index: 100;
             padding: 40px;
+            max-height: 90vh;
+            overflow-y: auto;
             opacity: 0;
             pointer-events: none;
             transition: opacity 1s ease-in;
@@ -485,9 +523,67 @@
             color: #E8D5E0;
             line-height: 1.8;
             max-width: 400px;
-            margin: 0 auto;
+            margin: 0 auto 24px;
             font-weight: 500;
             text-shadow: 1px 1px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Success: date picker calendar */
+        .success-message .date-picker {
+            max-width: 320px;
+            margin: 0 auto;
+            background: rgba(30, 40, 70, 0.5);
+            border-radius: 16px;
+            padding: 16px;
+            backdrop-filter: blur(8px);
+        }
+
+        .success-message .date-picker-title {
+            font-size: 0.9rem;
+            color: #E8D5E0;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .success-message .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            font-size: 0.75rem;
+        }
+
+        .success-message .calendar-weekday {
+            text-align: center;
+            color: rgba(232, 213, 224, 0.7);
+            font-weight: 600;
+            padding: 4px 0;
+        }
+
+        .success-message .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #FFE4EC;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .success-message .calendar-day:hover:not(.past):not(.empty) {
+            background: rgba(255, 107, 157, 0.4);
+            transform: scale(1.08);
+        }
+
+        .success-message .calendar-day.past,
+        .success-message .calendar-day.empty {
+            cursor: default;
+            color: rgba(255, 228, 236, 0.35);
+        }
+
+        .success-message .calendar-day.past {
+            color: rgba(255, 228, 236, 0.25);
         }
 
         /* ============================================
@@ -547,20 +643,29 @@
     <div class="parallax-layer front" id="layerFront"></div>
 
     <div class="container">
-        <!-- Main question text -->
-        <div class="main-question" id="mainQuestion">
+        <!-- Intro titles (shown first, one by one) -->
+        <div class="intro-title" id="introTitle" aria-live="polite">
+            <span id="introText"></span>
+        </div>
+
+        <!-- Main question text (hidden until intro finishes) -->
+        <div class="main-question hidden" id="mainQuestion">
             <h1>Will you be my Valentine, V?</h1>
         </div>
 
-        <!-- Micro copy that updates -->
-        <div class="micro-copy" id="microCopy">
+        <!-- Micro copy that updates (hidden until intro finishes) -->
+        <div class="micro-copy hidden" id="microCopy">
             <p id="microText">Tap a balloon! 🎈</p>
         </div>
 
         <!-- Success message (hidden initially) -->
         <div class="success-message" id="successMessage">
             <h2>Yay! 💕</h2>
-            <p>I was hoping you'd say that.<br><br>Let's do something fun — surprise date on me?</p>
+            <p>I was hoping you'd say that.<br><br>Pick a date that works for you — I'll make it special.</p>
+            <div class="date-picker" id="datePicker">
+                <div class="date-picker-title" id="datePickerTitle">Choose a day</div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
         </div>
     </div>
 
@@ -572,8 +677,7 @@
             // Balloon spawn rate (ms)
             spawnInterval: 1200,
             
-            // Probability of YES balloon (70-75%)
-            yesProbability: 0.72,
+            // YES/NO balloons alternate for equal counts
             
             // YES balloon speed range (px per frame, lower = slower)
             yesSpeedMin: 1.2,
@@ -602,6 +706,17 @@
         };
 
         /* ============================================
+           Intro Titles (shown before main question)
+           ============================================ */
+        const introTitles = [
+            "Hi V!",
+            "Can't believe it's already been one month since we first went out.",
+            "I just loved the time I spent with you, having fun.",
+            "Today, I have a burning question to ask you..."
+        ];
+        const INTRO_DISPLAY_MS = 3000; // Each title shows for 4 seconds
+
+        /* ============================================
            Micro Copy Messages
            ============================================ */
         const microCopyMessages = [
@@ -625,7 +740,8 @@
         let spawnIntervalId = null;
         let lastMicroCopyUpdate = 0;
         let microCopyIndex = 0;
-        
+        let nextBalloonIsYes = true; // Alternate YES/NO for equal counts
+
         // Mouse position tracking (for desktop repulsion)
         let mouseX = -1000;
         let mouseY = -1000;
@@ -635,10 +751,14 @@
            DOM Elements
            ============================================ */
         const container = document.querySelector('.container');
+        const introTitleEl = document.getElementById('introTitle');
+        const introTextEl = document.getElementById('introText');
         const mainQuestion = document.getElementById('mainQuestion');
         const microCopy = document.getElementById('microCopy');
         const microText = document.getElementById('microText');
         const successMessage = document.getElementById('successMessage');
+        const calendarGrid = document.getElementById('calendarGrid');
+        const datePickerTitle = document.getElementById('datePickerTitle');
 
         /* ============================================
            Utility Functions
@@ -665,7 +785,8 @@
         function createBalloon() {
             if (!gameActive || balloons.length >= CONFIG.maxBalloons) return;
 
-            const isYes = Math.random() < CONFIG.yesProbability;
+            const isYes = nextBalloonIsYes;
+            nextBalloonIsYes = !nextBalloonIsYes;
             const balloon = document.createElement('div');
             
             // Set balloon type and styling
@@ -899,6 +1020,7 @@
             // Show success message after balloons fade
             setTimeout(() => {
                 successMessage.classList.add('visible');
+                renderCalendar();
             }, 600);
 
             // Create floating hearts
@@ -906,6 +1028,71 @@
 
             // Create confetti
             createConfetti();
+        }
+
+        /* ============================================
+           Date picker calendar & Gmail compose (in browser)
+           ============================================ */
+        const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+        function renderCalendar() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const start = new Date(today);
+            start.setDate(today.getDate() - today.getDay());
+            start.setHours(0, 0, 0, 0);
+
+            const end = new Date(start);
+            end.setDate(start.getDate() + 41);
+
+            const startMonth = start.getMonth();
+            const endMonth = end.getMonth();
+            const startYear = start.getFullYear();
+            const endYear = end.getFullYear();
+            if (startMonth === endMonth && startYear === endYear) {
+                datePickerTitle.textContent = MONTH_NAMES[startMonth] + ' ' + startYear;
+            } else {
+                datePickerTitle.textContent = MONTH_NAMES[startMonth].slice(0, 3) + ' – ' + MONTH_NAMES[endMonth].slice(0, 3) + ' ' + endYear;
+            }
+
+            calendarGrid.innerHTML = '';
+            const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+            weekdays.forEach(day => {
+                const el = document.createElement('div');
+                el.className = 'calendar-weekday';
+                el.textContent = day;
+                calendarGrid.appendChild(el);
+            });
+
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day';
+                cell.textContent = d.getDate();
+                d.setHours(0, 0, 0, 0);
+                if (d < today) {
+                    cell.classList.add('past');
+                } else {
+                    const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    cell.setAttribute('data-date', dateStr);
+                    cell.addEventListener('click', () => openMailForDate(dateStr));
+                }
+                calendarGrid.appendChild(cell);
+            }
+        }
+
+        function openMailForDate(dateStr) {
+            const [y, m, day] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, day);
+            const formatted = dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+            const subject = encodeURIComponent('Our date – ' + formatted);
+            const body = encodeURIComponent(
+                'Hey!\n\nI\'d love to go out on ' + formatted + '.\n\nYour valentine, V 💕'
+            );
+            const to = encodeURIComponent('sahilpingale@gmail.com');
+            const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + to + '&su=' + subject + '&body=' + body;
+            window.open(gmailUrl, '_blank', 'noopener');
         }
 
         /* ============================================
@@ -954,6 +1141,38 @@
                     setTimeout(() => confetti.remove(), 4000);
                 }, i * 50);
             }
+        }
+
+        /* ============================================
+           Intro Sequence (titles then main question + balloons)
+           ============================================ */
+        function runIntroSequence() {
+            let index = 0;
+
+            function showNext() {
+                if (index >= introTitles.length) {
+                    // Intro done: hide intro title, show main question and start balloons
+                    introTitleEl.classList.remove('visible');
+                    introTitleEl.classList.add('hidden');
+                    mainQuestion.classList.remove('hidden');
+                    microCopy.classList.remove('hidden');
+                    init();
+                    return;
+                }
+
+                introTextEl.textContent = introTitles[index];
+                introTitleEl.classList.remove('hidden');
+                introTitleEl.classList.add('visible');
+
+                index += 1;
+                setTimeout(() => {
+                    introTitleEl.classList.remove('visible');
+                    // Brief pause before next title (so fade-out is visible)
+                    setTimeout(showNext, 500);
+                }, INTRO_DISPLAY_MS);
+            }
+
+            showNext();
         }
 
         /* ============================================
@@ -1056,8 +1275,8 @@
         // Initialize clouds
         createClouds();
 
-        // Start the game when page loads
-        window.addEventListener('load', init);
+        // Start with intro titles, then main question + balloons
+        window.addEventListener('load', runIntroSequence);
 
         // Handle visibility change (pause when tab is hidden)
         document.addEventListener('visibilitychange', () => {
